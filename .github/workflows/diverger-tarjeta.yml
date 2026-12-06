@@ -10,8 +10,13 @@ run-name: diverger-tarjeta ${{ github.event.pull_request.head.ref }}
 # token que escribe en el Project solo puede escribir en los Projects de la organización y leer las issues. Sin el
 # permiso en la App, el job termina bien y lo dice en su resumen: una tarjeta nunca falla una integración.
 
+#
+# pull_request_target y no pull_request: con pull_request el job corre en refs/pull/<n>/merge, y el environment
+# diverger-app, que solo admite main, lo rechaza antes de empezar (todas las tarjetas en rojo desde el 29/11/2026,
+# harness#1222). Con pull_request_target corre en la rama por defecto. Es seguro porque no ejecuta nada de la PR: solo
+# actúa con una rama de este mismo repositorio, la tarea sale del nombre de la rama comprobado y el checkout es la base.
 on:
-  pull_request:
+  pull_request_target:
     types: [closed]
 
 permissions: {}

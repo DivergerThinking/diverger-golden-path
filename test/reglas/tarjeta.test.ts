@@ -38,8 +38,10 @@ function paso(nombre: string): Paso {
 
 describe("forma de diverger-tarjeta.yml", () => {
   it("solo actúa sobre una PR integrada desde una rama diverger/ del mismo repositorio", () => {
-    expect(Object.keys(WF.on)).toEqual(["pull_request"]);
-    expect(WF.on.pull_request?.types).toEqual(["closed"]);
+    // pull_request_target: corre en main, el único ref que admite el environment diverger-app; con pull_request corría
+    // en refs/pull/<n>/merge y GitHub rechazaba el job antes de empezar (harness#1222).
+    expect(Object.keys(WF.on)).toEqual(["pull_request_target"]);
+    expect(WF.on.pull_request_target?.types).toEqual(["closed"]);
     expect(JOB.if).toContain("github.event.pull_request.merged == true");
     expect(JOB.if).toContain("github.event.pull_request.head.repo.full_name == github.repository");
     expect(JOB.if).toContain("startsWith(github.event.pull_request.head.ref, 'diverger/')");
