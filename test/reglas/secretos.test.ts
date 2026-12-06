@@ -10,9 +10,9 @@ const WORKFLOW = readFileSync(join(RAIZ, ".github", "workflows", "secretos.yml")
 const CONFIG = readFileSync(join(RAIZ, ".github", "gitleaks.toml"), "utf8");
 
 function excepcion(): RegExp {
-  const encontrada = CONFIG.match(/regexes = \['''(.+)'''\]/);
-  expect(encontrada).not.toBeNull();
-  return new RegExp(encontrada![1]);
+  const patron = /regexes = \['''(.+)'''\]/.exec(CONFIG)?.[1];
+  if (!patron) throw new Error("gitleaks.toml no tiene la excepción de los identificadores");
+  return new RegExp(patron);
 }
 
 describe("secretos.yml", () => {
