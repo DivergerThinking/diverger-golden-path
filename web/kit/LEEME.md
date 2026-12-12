@@ -91,4 +91,4 @@ El recorrido de staging no busca textos: busca marcas, con los ids de `pantallas
 
 ## Tests
 
-`componentes.test.tsx` prueba cada componente por su rol y su nombre y pasa `axe-core` sin fallos. Las pantallas se prueban igual, con Testing Library, como `web/ejemplo/Saludo.test.tsx`. El contraste en la pantalla real lo comprueban las pruebas de navegador en staging.
+`componentes.test.tsx` prueba cada componente por su rol y su nombre y pasa `axe-core` sin fallos. Las pantallas se prueban igual, con Testing Library, como `web/ejemplo/Saludo.test.tsx`: lo que llega de la API se busca con `findBy…` o dentro de `waitFor`, nunca con `getBy…` justo después de esperar a la tabla o la lista que lo contiene, porque puede pintarse vacía antes de la respuesta (harness#1359). El contraste en la pantalla real lo comprueban las pruebas de navegador en staging.
