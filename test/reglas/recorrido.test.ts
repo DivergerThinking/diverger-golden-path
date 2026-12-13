@@ -43,16 +43,21 @@ describe("la validación de las pantallas en diverger-bucle.yml", () => {
     expect(staging?.if).toBe("always() && needs.bucle.outputs.terminado == 'success'");
   });
 
-  it("espera el despliegue sin modelo, con el GITHUB_TOKEN del job que solo lee despliegues", () => {
+  it("espera el despliegue sin modelo, con el GITHUB_TOKEN del job que lee despliegues y relanza el CI (harness#1359)", () => {
     const staging = BUCLE.jobs.staging ?? {};
-    expect(staging.permissions).toEqual({ contents: "read", deployments: "read" });
+    expect(staging.permissions).toEqual({ contents: "read", deployments: "read", actions: "write" });
     expect(staging.environment).toBeUndefined();
     const esperar = staging.steps?.find((p) => p.id === "staging");
     expect(esperar?.run).toBe("bash .github/diverger/recorrido.sh staging");
     expect(esperar?.env).toEqual({ GH_TOKEN: "${{ github.token }}", CUENTA_VALIDACION: "${{ vars.GCP_VALIDATION_SA }}",
-      CUENTA_EMPLEADO: "${{ vars.GCP_VALIDATION_EMPLEADO_SA }}" });
+      CUENTA_EMPLEADO: "${{ vars.GCP_VALIDATION_EMPLEADO_SA }}", CI_FALLO: "${{ runner.temp }}/ci/fallo-ci.json" });
     expect(JSON.stringify(staging)).not.toMatch(/claude|ANTHROPIC|secrets\./i);
-    expect(staging.outputs).toEqual({ url: "${{ steps.staging.outputs.url }}", sha: "${{ steps.staging.outputs.sha }}" });
+    expect(staging.outputs).toEqual({ url: "${{ steps.staging.outputs.url }}", sha: "${{ steps.staging.outputs.sha }}",
+      ci: "${{ steps.staging.outputs.ci }}" });
+    // Si el CI sigue fallando, sus jobs y su log van a un artefacto, nunca al repositorio.
+    const subida = staging.steps?.find((p) => p.uses?.startsWith("actions/upload-artifact@"));
+    expect(subida?.if).toBe("steps.staging.outputs.ci == 'fallido'");
+    expect(subida?.with).toMatchObject({ name: "diverger-ci-${{ inputs.initiative }}" });
   });
 
   it("un solo intento, con el workflow reutilizable: el recorrido sale sin modelo y no se reescribe (harness#1342)", () => {
@@ -60,9 +65,10 @@ describe("la validación de las pantallas en diverger-bucle.yml", () => {
     expect(job.uses).toBe("./.github/workflows/diverger-recorrido.yml");
     expect(job.secrets).toBe("inherit");
     expect(job.with).toEqual({ initiative: "${{ inputs.initiative }}", intento: "1",
-      url: "${{ needs.staging.outputs.url }}", sha: "${{ needs.staging.outputs.sha }}" });
+      url: "${{ needs.staging.outputs.url }}", sha: "${{ needs.staging.outputs.sha }}", ci: "${{ needs.staging.outputs.ci }}" });
     expect(job.permissions).toEqual({ contents: "read", actions: "read", "id-token": "write" });
-    expect(job.if).toBe("always() && needs.staging.outputs.url != ''");
+    expect(job.if).toBe("always() && (needs.staging.outputs.url != '' || needs.staging.outputs.ci == 'fallido')");
+    expect(job.with).toMatchObject({ ci: "${{ needs.staging.outputs.ci }}" });
     expect(Object.keys(BUCLE.jobs).filter((j) => j.startsWith("recorrido-"))).toEqual(["recorrido-1"]);
     expect(JSON.stringify(BUCLE)).not.toContain("recorrer-otra-vez");
   });
@@ -212,9 +218,14 @@ describe.skipIf(!HAY_JQ)("recorrido.sh", () => {
     // gh de mentira: el último commit de main, los despliegues de staging y el estado de cada uno, de ficheros.
     function gh(): void {
       ejecutable(join(bin, "gh"), `#!/usr/bin/env bash
+if [ "$1 $2" = "run rerun" ]; then echo "$*" >> "$DATOS/relanzados"; [ -f "$DATOS/rerun-falla" ] && exit 1; exit 0; fi
 shift; url="$1"; filtro="."; [ "$2" = --jq ] && filtro="$3"
 case "$url" in
+  *"/actions/jobs/"*"/logs") cat "$DATOS/log.txt"; exit 0 ;;
+  *"/actions/workflows/ci.yml/runs"*) n=$(cat "$DATOS/vueltas-ci" 2>/dev/null || echo 0); echo $((n + 1)) > "$DATOS/vueltas-ci"; fichero="ci-$((n + 1)).json"; [ -f "$DATOS/$fichero" ] || fichero=ci.json; [ -f "$DATOS/$fichero" ] || exit 1 ;;
+  *"/actions/runs/"*"/jobs"*) fichero=jobs.json ;;
   *"/commits/main") fichero=commit.json ;;
+  *"/commits/"*) fichero=commit.json ;;
   *"/deployments?environment=staging&per_page=1") fichero=todos.json ;;
   *"/deployments?environment=staging&sha="*) fichero=despliegues.json ;;
   *"/deployments/7/statuses"*) n=$(cat "$DATOS/vueltas" 2>/dev/null || echo 0); echo $((n + 1)) > "$DATOS/vueltas"; fichero="estado-$((n + 1)).json"; [ -f "$DATOS/$fichero" ] || fichero=estado.json ;;
@@ -222,7 +233,8 @@ case "$url" in
 esac
 jq -r "$filtro" "$DATOS/$fichero"
 `);
-      writeFileSync(join(datos, "commit.json"), JSON.stringify({ sha: SHA }));
+      writeFileSync(join(datos, "commit.json"), JSON.stringify({ sha: SHA,
+        commit: { message: "Merge pull request #12 from o/diverger/demo/TA-012\n\nÚltima tarea" } }));
       writeFileSync(join(datos, "todos.json"), JSON.stringify([{ id: 6 }]));
       writeFileSync(join(datos, "despliegues.json"), JSON.stringify([{ id: 7 }]));
     }
@@ -274,6 +286,79 @@ jq -r "$filtro" "$DATOS/$fichero"
       rmSync(join(datos, "todos.json"));
       r = lanzar("staging", CUENTAS);
       expect(r.codigo).toBe(1);
+    });
+
+    describe("el CI del último commit (harness#1359)", () => {
+      const FALLA = (intento: number) => ({ workflow_runs: [{ id: 900, status: "completed", conclusion: "failure", run_attempt: intento }] });
+      const EN_CURSO = { workflow_runs: [{ id: 900, status: "in_progress", conclusion: null, run_attempt: 2 }] };
+      const VERDE = { workflow_runs: [{ id: 900, status: "completed", conclusion: "success", run_attempt: 1 }] };
+      const SIRVE = [{ state: "success", environment_url: "https://app-123.europe-west1.run.app" }];
+      const ci = (n: number, datosCi: unknown) => { writeFileSync(join(datos, `ci-${String(n)}.json`), JSON.stringify(datosCi)); };
+      const fallo = () => JSON.parse(readFileSync(join(dir, "ci", "fallo-ci.json"), "utf8")) as {
+        sha: string; url: string; mensaje: string; jobs: { nombre: string; log: string }[] };
+      const CON_FALLO = { ...CUENTAS, CI_FALLO: join(dir, "ci", "fallo-ci.json") };
+
+      beforeEach(() => {
+        gh();
+        writeFileSync(join(datos, "jobs.json"), JSON.stringify({ jobs: [
+          { id: 31, name: "tests", conclusion: "failure" }, { id: 32, name: "lint", conclusion: "success" }] }));
+        writeFileSync(join(datos, "log.txt"), "2026-12-12T19:50:01Z FAIL web/x/Lista.test.tsx > enseña las filas\nError: no está\n");
+      });
+
+      it("falla, se relanza, vuelve a fallar: pide la tarea de reparación sin esperar al tope", () => {
+        writeFileSync(join(datos, "estado.json"), JSON.stringify([{ state: "pending" }]));
+        ci(1, FALLA(1));
+        ci(2, EN_CURSO);
+        writeFileSync(join(datos, "ci.json"), JSON.stringify(FALLA(2)));
+        const r = lanzar("staging", CON_FALLO);
+        expect(r.codigo, r.salida).toBe(0);
+        // Un solo relanzado, de los jobs fallidos.
+        expect(readFileSync(join(datos, "relanzados"), "utf8")).toBe("run rerun 900 --failed -R DivergerThinking/app\n");
+        expect(r.salidas).toBe(`sha=${SHA}\nci=fallido\n`);
+        expect(r.resumen).toContain("vuelve a fallar al relanzarlo (tests)");
+        expect(r.resumen).toContain("Se pide una tarea de reparación del CI.");
+        const datosFallo = fallo();
+        expect(datosFallo).toMatchObject({ sha: SHA, url: "https://github.com/DivergerThinking/app/actions/runs/900" });
+        expect(datosFallo.mensaje).toContain("diverger/demo/TA-012");
+        expect(datosFallo.jobs).toEqual([{ nombre: "tests", log: expect.stringContaining("FAIL web/x/Lista.test.tsx") as unknown }]);
+      });
+
+      it("falla y el relanzado sale en verde: sigue esperando el despliegue", () => {
+        writeFileSync(join(datos, "estado-1.json"), JSON.stringify([{ state: "pending" }]));
+        writeFileSync(join(datos, "estado-2.json"), JSON.stringify([{ state: "pending" }]));
+        writeFileSync(join(datos, "estado.json"), JSON.stringify(SIRVE));
+        ci(1, FALLA(1));
+        writeFileSync(join(datos, "ci.json"), JSON.stringify({ workflow_runs: [{ id: 900, status: "completed", conclusion: "success", run_attempt: 2 }] }));
+        const r = lanzar("staging", CON_FALLO);
+        expect(r.codigo, r.salida).toBe(0);
+        expect(readFileSync(join(datos, "relanzados"), "utf8").trim().split("\n")).toHaveLength(1);
+        expect(r.salidas).toBe(`sha=${SHA}\nurl=https://app-123.europe-west1.run.app\n`);
+        expect(existsSync(join(dir, "ci", "fallo-ci.json"))).toBe(false);
+      });
+
+      it("con el CI en verde, o sin CI, nada cambia", () => {
+        writeFileSync(join(datos, "estado-1.json"), JSON.stringify([{ state: "in_progress" }]));
+        writeFileSync(join(datos, "estado.json"), JSON.stringify(SIRVE));
+        writeFileSync(join(datos, "ci.json"), JSON.stringify(VERDE));
+        let r = lanzar("staging", CON_FALLO);
+        expect(r.codigo, r.salida).toBe(0);
+        expect(r.salidas).toBe(`sha=${SHA}\nurl=https://app-123.europe-west1.run.app\n`);
+        rmSync(join(datos, "ci.json"));
+        rmSync(join(datos, "vueltas"));
+        r = lanzar("staging", CON_FALLO);
+        expect(r.codigo, r.salida).toBe(0);
+        expect(r.salidas).toBe(`sha=${SHA}\nurl=https://app-123.europe-west1.run.app\n`);
+        expect(existsSync(join(datos, "relanzados"))).toBe(false);
+      });
+
+      it("si no se puede relanzar, pide la reparación en vez de esperar al tope", () => {
+        writeFileSync(join(datos, "estado.json"), JSON.stringify([{ state: "pending" }]));
+        writeFileSync(join(datos, "ci.json"), JSON.stringify(FALLA(1)));
+        writeFileSync(join(datos, "rerun-falla"), "");
+        const r = lanzar("staging", CON_FALLO);
+        expect(r.codigo, r.salida).toBe(0);
+        expect(r.salidas).toContain("ci=fallido");
+      });
     });
 
     it("no da una URL que no es la de una aplicación", () => {
@@ -474,6 +559,21 @@ if __name__ == "__main__":
       expect(otra.salida).toContain("La decisión «recorrer-otra-vez» no existe");
     });
 
+    it.skipIf(!HAY_PYTHON)("con el CI fallido, pasa fallo-ci.json a correcciones.py sin diagnóstico (harness#1359)", () => {
+      correcciones("corregir");
+      mkdirSync(join(trabajo, "ci"));
+      writeFileSync(join(trabajo, "ci", "fallo-ci.json"), "{}");
+      const r = lanzar("decidir", { ...entorno("1"), CI_FALLIDO: "fallido" });
+      expect(r.codigo, r.salida).toBe(0);
+      const args = JSON.parse(readFileSync(join(datos, "args.json"), "utf8")) as string[];
+      expect(args.slice(args.indexOf("--ci"), args.indexOf("--ci") + 2)).toEqual(["--ci", join(trabajo, "ci", "fallo-ci.json")]);
+      expect(args).not.toContain("--diagnostico");
+      rmSync(join(trabajo, "ci", "fallo-ci.json"));
+      const sin = lanzar("decidir", { ...entorno("1"), CI_FALLIDO: "fallido" });
+      expect(sin.codigo).toBe(1);
+      expect(sin.salida).toContain("No ha llegado el fallo del CI");
+    });
+
     it("sin el run.json del bucle no decide nada", () => {
       rmSync(join(bucle, "run.json"));
       const r = lanzar("decidir", entorno("1"));
@@ -545,6 +645,23 @@ esac
       expect(readFileSync(join(datos, "merge"), "utf8")).toContain("--auto --merge --delete-branch");
       // run.json no se versiona: no va en el commit.
       expect(existsSync(join(aplicacion, ".diverger", "demo", "run.json"))).toBe(true);
+    });
+
+    it.skipIf(!HAY_GIT)("la reparación del CI abre su PR con su propio título y el log en un bloque (harness#1359)", () => {
+      writeFileSync(join(aplicacion, ".diverger", "demo", "tasks", "COR-R1-CI.json"), "{}\n");
+      writeFileSync(join(trabajo, "decision.json"), JSON.stringify({ siguiente: "corregir", origen: "ci", ronda: 1,
+        tareas: ["COR-R1-CI"], ficheros: [".diverger/demo/tasks/COR-R1-CI.json"],
+        lineas: ["El CI de la rama base falla en 96bc4ec: tests. Tests: web/x/Lista.test.tsx > @alguien"] }));
+      const r = lanzar("corregir", entorno());
+      expect(r.codigo, r.salida).toBe(0);
+      expect(readFileSync(join(datos, "titulo"), "utf8").trim()).toBe("chore: reparación del CI de «demo» (ronda 1)");
+      const cuerpo = readFileSync(join(datos, "pr.md"), "utf8");
+      expect(cuerpo).toContain("Tarea de reparación del CI de la rama base");
+      expect(cuerpo).toContain("```text\nEl CI de la rama base falla en 96bc4ec");
+      expect(cuerpo).not.toContain("recorrido de navegador entró");
+      const mensaje = spawnSync("git", ["log", "-1", "--format=%B"], { cwd: aplicacion, encoding: "utf8" }).stdout;
+      expect(mensaje).toContain("chore: tarea de reparación del CI de demo (ronda 1)");
+      expect(mensaje).toContain("Diverger-Lanzar: demo");
     });
 
     it("no sube nada que no sea una tarea de corrección de la iniciativa", () => {
