@@ -381,9 +381,13 @@ jobs:
     permissions:
       contents: read
       deployments: read
+      # Para leer el CI del último commit y relanzar una vez sus jobs fallidos, por si es un test inestable
+      # (gh run rerun --failed, harness#1359). El job no ejecuta ningún modelo ni código de la aplicación.
+      actions: write
     outputs:
       url: ${{ steps.staging.outputs.url }}
       sha: ${{ steps.staging.outputs.sha }}
+      ci: ${{ steps.staging.outputs.ci }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -394,13 +398,24 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           CUENTA_VALIDACION: ${{ vars.GCP_VALIDATION_SA }}
           CUENTA_EMPLEADO: ${{ vars.GCP_VALIDATION_EMPLEADO_SA }}
+          CI_FALLO: ${{ runner.temp }}/ci/fallo-ci.json
         run: bash .github/diverger/recorrido.sh staging
+      # El CI sigue fallando tras relanzarlo: los jobs y su log, para la tarea de reparación (harness#1359).
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: steps.staging.outputs.ci == 'fallido'
+        with:
+          name: diverger-ci-${{ inputs.initiative }}
+          path: ${{ runner.temp }}/ci/fallo-ci.json
+          overwrite: true
+          if-no-files-found: error
+          retention-days: 90
 
   # Un solo intento: el recorrido sale sin modelo del contrato de pantallas y no se reescribe (harness#1342). Antes había
-  # hasta tres, uno por reescritura.
+  # hasta tres, uno por reescritura. Si el CI de la rama base sigue fallando tras relanzarlo, no hay nada que recorrer:
+  # con ci: fallido solo decide la tarea de reparación (harness#1359).
   recorrido-1:
     needs: staging
-    if: always() && needs.staging.outputs.url != ''
+    if: always() && (needs.staging.outputs.url != '' || needs.staging.outputs.ci == 'fallido')
     permissions:
       contents: read
       actions: read
@@ -411,4 +426,5 @@ jobs:
       intento: "1"
       url: ${{ needs.staging.outputs.url }}
       sha: ${{ needs.staging.outputs.sha }}
+      ci: ${{ needs.staging.outputs.ci }}
     secrets: inherit
