@@ -117,7 +117,7 @@ jobs:
       # Sin ningún modelo ni clave: el recorrido sale del plan y del contrato de pantallas (harness#1342).
       - name: Generar el recorrido
         run: bash .github/diverger/recorrido.sh escribir
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
           name: diverger-recorrido-${{ inputs.initiative }}
@@ -233,7 +233,7 @@ jobs:
           DIVERGER_ID_TOKEN_IT: ${{ steps.auth-it.outputs.id_token }}
           DIVERGER_ID_TOKEN_EMPLEADO: ${{ steps.auth-empleado.outputs.id_token }}
         run: bash .github/diverger/recorrido.sh recorrer
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
           name: diverger-resultado-${{ inputs.initiative }}-${{ inputs.intento }}
@@ -322,7 +322,7 @@ jobs:
           BASH_ENV: ""
           ENV: ""
         run: bash .github/diverger/recorrido.sh diagnosticar
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
           name: diverger-diagnostico-${{ inputs.initiative }}-${{ inputs.intento }}
@@ -415,7 +415,7 @@ jobs:
         id: decidir
         run: bash .github/diverger/recorrido.sh decidir
       # El gasto y la ronda, para el siguiente lanzamiento del bucle. overwrite: el job bucle ya lo subió.
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: steps.decidir.outcome == 'success'
         with:
           name: diverger-bucle-${{ inputs.initiative }}
@@ -423,7 +423,7 @@ jobs:
           overwrite: true
           if-no-files-found: error
           retention-days: 90
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: steps.decidir.outcome == 'success'
         with:
           name: diverger-decision-${{ inputs.initiative }}
