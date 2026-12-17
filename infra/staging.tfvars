@@ -21,3 +21,8 @@ proteccion_borrado = false
 # añade su URL a los orígenes autorizados de JavaScript del cliente; sin ella, el botón de inicio de
 # sesión no funciona en el navegador (el validador no lo necesita).
 google_client_id = "856958240211-9odcnq6f4roe1er15rijo624ht8ekjmd.apps.googleusercontent.com"
+
+# Cuentas de servicio de otros proyectos de GCP que pueden usar la API, una por cada sistema que se conecta a la
+# aplicación: ["sistema@otro-proyecto.iam.gserviceaccount.com"]. Las del proyecto de la aplicación, como la del validador,
+# entran sin estar aquí. Cualquier otra recibe 401 (harness#1433). Tras cambiarla hay que aplicar la infraestructura.
+cuentas_de_servicio = []
