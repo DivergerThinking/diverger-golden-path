@@ -27,6 +27,16 @@ Después, una persona administradora del repositorio:
 1. Cambia `@joselcs` por el titular de la aplicación en `.github/CODEOWNERS`, y `@686f6c61` por la segunda persona que puede aprobar los cambios de la suite de aceptación.
 2. Aplica el ruleset `codeowners` con el script del harness: `infra/github/aplicar-ruleset.sh <propietario>/<aplicacion>`. Una plantilla de GitHub copia los ficheros, pero no las reglas de la rama. Con el plan Free, solo funciona si el repositorio es público.
 
+## Versiones de la plantilla
+
+La plantilla tiene versiones, como los plugins del harness: cada una lleva la etiqueta `golden-path--v<versión>`, su entrada en [`CHANGELOG.md`](CHANGELOG.md) y la misma versión en `.diverger/plantilla.json` ([ADR 0104 del harness](https://github.com/DivergerThinking/Diverger-ExP-Harness/blob/main/docs/adr/0104-versiones-de-la-plantilla.md)).
+
+`.diverger/plantilla.json` dice también qué rutas son de la plantilla (`paths`) y cuáles de esas son de cada aplicación (`exclude`, como `.github/CODEOWNERS` o `infra/staging.tfvars`). Lo demás es de la aplicación: `src/`, `spec/`, `tests/aceptacion/`, `web/App.tsx`, `app/contextos.ts`, el `README.md` y las instrucciones de los agentes.
+
+Una aplicación creada con `gh repo create --template` conserva el fichero, así que sabe de qué versión salió. Para traer una versión más nueva, `/diverger:setup actualizar` propone una PR con lo que cambió entre las dos versiones en las rutas de la plantilla. No toca un fichero que el equipo de la aplicación haya cambiado: lo lista en la PR, con el enlace a su cambio en la plantilla, para llevarlo a mano. No cambies `.diverger/plantilla.json` a mano.
+
+Una versión nueva de la plantilla sube la versión en `.diverger/plantilla.json` y fecha su entrada del `CHANGELOG.md` en la misma PR. Al integrarla, el titular la etiqueta y la publica desde el harness.
+
 ## Estructura
 
 ```
