@@ -4,6 +4,18 @@ All notable changes to the Diverger golden path template are documented in this 
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project uses version numbers as described in [Semantic Versioning](https://semver.org/spec/v2.0.0.html). Each version is tagged `golden-path--v<version>`, and `.diverger/plantilla.json` carries the same version.
 
+## [0.2.0] - 2026-12-22
+
+### Added
+
+- An update that a person closes without merging is not lost (DivergerThinking/Diverger-ExP-Harness#1466, ADR 0100 of the harness). When a person closes a Dependabot pull request without merging it, `dependencias.yml` opens an issue «Actualización aplazada: <package> <from> → <to>» with the label `dependencies` and fixed sections: what is behind, why it is deferred, its assessment (with the npm audit advisories of the current version), when it is taken up again and how it is closed. Whoever closed the pull request completes the reason and the assessment. A pull request that Dependabot closes itself, because another one supersedes it, is not a deferral.
+- The weekly review also rewrites the issue «Estado de las dependencias»: every direct dependency behind its latest version (`npm outdated`), with the jump (major, minor or patch), its worst advisory and its deferral issue, and every npm audit advisory of any severity. It reports and never blocks: the CI still fails only on a high or critical advisory without an exception.
+
+### Changed
+
+- Dependabot no longer proposes major versions of `@types/node`: the types follow the Node version the application runs on, and are raised by hand with it.
+- Dependencies updated by Dependabot since 0.1.0: four GitHub Actions, thirteen minor and patch npm updates, and `@fastify/static` 11, which no longer serves dotfiles by default.
+
 ## [0.1.0] - 2026-12-21
 
 ### Added

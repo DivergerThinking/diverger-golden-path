@@ -5,7 +5,8 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { parse } from "yaml";
-import { avisar, cuerpoAuditoria, cuerpoCiRoto, principal, TITULO_AUDITORIA, TITULO_CI } from "../../scripts/dependencias.mjs";
+import { actualizacionDeTitulo, avisar, avisosPorPaquete, cuerpoAuditoria, cuerpoCiRoto, cuerpoEstado, desactualizadas, principal,
+  salto, TITULO_AUDITORIA, TITULO_CI, TITULO_ESTADO } from "../../scripts/dependencias.mjs";
 import { DIAS_DE_AVISO, porCaducar } from "../../scripts/auditar-dependencias.mjs";
 
 const RAIZ = join(import.meta.dirname, "..", "..");
@@ -141,5 +142,135 @@ describe("la revisión semanal", () => {
     const { gh, llamadas } = ghFalso();
     principal("auditoria", { gh, auditar: () => JSON.stringify({ error: { summary: "sin red" } }), entorno: { AUDITORIA_HOY: "2026-12-20" } });
     expect(llamadas.at(-1)?.argumentos.at(-1)).toContain("sin red");
+  });
+});
+
+// harness#1466: una actualización que se cierra sin integrar queda como tarea, y cada semana se escribe lo que está
+// por debajo de su versión con todos los avisos.
+const AUDITORIA = JSON.stringify({
+  vulnerabilities: {
+    parse5: { severity: "high", via: [{ severity: "high", title: "Denegación de servicio", url: "https://github.com/advisories/GHSA-x" }] },
+    jsdom: { severity: "high", via: ["parse5"] },
+    tar: { severity: "low", via: [{ severity: "low", title: "Ruta fuera", url: "https://github.com/advisories/GHSA-y" }] },
+  },
+});
+
+describe("las actualizaciones aplazadas", () => {
+  const workflow = parse(leer(".github/workflows/dependencias.yml")) as {
+    on: Record<string, unknown>;
+    jobs: Record<string, { if: string; steps: { run?: string; env?: Record<string, string>; with?: Record<string, unknown> }[] }>;
+  };
+  const dependabot = parse(leer(".github/dependabot.yml")) as {
+    updates: { "package-ecosystem": string; ignore?: { "dependency-name": string; "update-types": string[] }[] }[];
+  };
+
+  it("solo cuando una persona cierra sin integrar una PR de Dependabot, con el código de la rama por defecto", () => {
+    expect(workflow.on.pull_request_target).toEqual({ types: ["closed"] });
+    const job = workflow.jobs["aplazada"];
+    expect(job?.if).toContain("github.event.pull_request.merged == false");
+    expect(job?.if).toContain("github.event.pull_request.user.login == 'dependabot[bot]'");
+    // Dependabot cierra las suyas cuando otra las sustituye: eso no es un aplazamiento.
+    expect(job?.if).toContain("github.event.sender.login != 'dependabot[bot]'");
+    for (const paso of job?.steps ?? []) {
+      expect(paso.with?.ref).toBeUndefined();
+      expect(paso.run ?? "").not.toContain("${{");
+    }
+  });
+
+  it("Dependabot no propone versiones mayores de @types/node, que siguen a la de Node", () => {
+    const npm = dependabot.updates.find((u) => u["package-ecosystem"] === "npm");
+    expect(npm?.ignore).toContainEqual({ "dependency-name": "@types/node", "update-types": ["version-update:semver-major"] });
+  });
+
+  it("lee el paquete y las versiones del título de la PR", () => {
+    expect(actualizacionDeTitulo("chore(deps): bump typescript from 5.9.3 to 7.1.2")).toEqual(
+      { paquete: "typescript", desde: "5.9.3", hasta: "7.1.2" });
+    expect(actualizacionDeTitulo("chore(deps): bump the menores group with 13 updates")).toBeNull();
+    expect(salto("5.9.3", "7.1.2")).toBe("mayor");
+    expect(salto("5.9.3", "5.10.0")).toBe("menor");
+    expect(salto("5.9.3", "5.9.4")).toBe("parche");
+  });
+
+  it("abre la tarea con sus apartados fijos y los avisos de la versión actual", () => {
+    const { gh, llamadas } = ghFalso();
+    principal("aplazada", {
+      entorno: { PR: "135", TITULO: "chore(deps): bump parse5 from 8.0.1 to 9.0.0", URL: "https://github.com/acme/app/pull/135", QUIEN: "ana" },
+      gh, auditar: () => AUDITORIA,
+    });
+    const crear = llamadas.find((l) => l.argumentos[1] === "create")?.argumentos ?? [];
+    expect(crear[crear.indexOf("--title") + 1]).toBe("Actualización aplazada: parse5 8.0.1 → 9.0.0");
+    expect(crear[crear.indexOf("--label") + 1]).toBe("dependencies");
+    const cuerpo = crear[crear.indexOf("--body") + 1] ?? "";
+    for (const apartado of ["## Qué está por debajo", "## Por qué se aplaza", "## Valoración", "## Cuándo se retoma", "## Cómo se cierra"]) {
+      expect(cuerpo).toContain(apartado);
+    }
+    expect(cuerpo).toContain("salto mayor");
+    expect(cuerpo).toContain("alta: Denegación de servicio (https://github.com/advisories/GHSA-x)");
+    expect(cuerpo).toContain("@ana");
+  });
+
+  it("sin la etiqueta en el repositorio, abre la tarea igual", () => {
+    const llamadas: string[][] = [];
+    const gh = (a: string[]): string => {
+      llamadas.push(a);
+      if (a[1] === "list") return "[]";
+      if (a.includes("--label")) throw new Error("could not add label: 'dependencies' not found");
+      return "https://github.com/acme/app/issues/7\n";
+    };
+    const r = principal("aplazada", { entorno: { PR: "9", TITULO: "chore(deps): bump x from 1.0.0 to 2.0.0" }, gh, auditar: () => "{}" });
+    expect(r).toEqual({ issue: 7, nueva: true });
+    expect(llamadas.filter((a) => a[1] === "create")).toHaveLength(2);
+  });
+
+  it("el título de la PR no rompe el texto ni llega a la orden fuera de su argumento", () => {
+    const cuerpo = principal("aplazada", {
+      entorno: { PR: "1", TITULO: "bump `x` from 1|2\n## Inyección to 3" }, gh: ghFalso().gh, auditar: () => "{}",
+    });
+    expect(cuerpo.nueva).toBe(true);
+  });
+});
+
+describe("el estado de las dependencias", () => {
+  const filas = desactualizadas({
+    typescript: { current: "5.9.3", wanted: "5.9.3", latest: "7.1.2" },
+    eslint: { current: "10.13.0", wanted: "10.17.0", latest: "10.17.0" },
+  });
+
+  it("ordena lo que está por debajo y dice el salto", () => {
+    expect(filas.map((f) => [f.paquete, f.salto])).toEqual([["eslint", "menor"], ["typescript", "mayor"]]);
+  });
+
+  it("lista cada paquete con su peor aviso y su tarea, y todos los avisos de cualquier gravedad", () => {
+    const avisos = avisosPorPaquete(JSON.parse(AUDITORIA));
+    const texto = cuerpoEstado({ hoy: "2026-12-28", filas, avisos,
+      aplazadas: [{ number: 139, title: "Actualización aplazada: typescript 5.9.3 → 7.1.2" },
+        { number: 140, title: "Actualización aplazada: Node 22 y @types/node 22 → 24 o posterior" }] });
+    expect(texto).toContain("| `typescript` | 5.9.3 | 5.9.3 | 7.1.2 | mayor |  | #139 |");
+    expect(texto).toContain("| `tar` | baja | [Ruta fuera](https://github.com/advisories/GHSA-y) |  |");
+    expect(texto).toContain("| `jsdom` | alta | por una dependencia suya |  |");
+    expect(texto).toContain("- #140 Actualización aplazada: Node 22");
+    expect(texto).toContain("Informa y no bloquea");
+  });
+
+  it("reescribe la issue fija si ya está abierta, en lugar de abrir otra", () => {
+    const llamadas: string[][] = [];
+    const gh = (a: string[]): string => {
+      llamadas.push(a);
+      if (a[1] === "list") return JSON.stringify([{ number: 50, title: TITULO_ESTADO }]);
+      return "";
+    };
+    const r = principal("estado", { entorno: { AUDITORIA_HOY: "2026-12-28" }, gh, auditar: () => AUDITORIA,
+      anticuadas: () => JSON.stringify({ eslint: { current: "10.13.0", wanted: "10.17.0", latest: "10.17.0" } }) });
+    expect(r).toEqual({ issue: 50, nueva: false });
+    const editar = llamadas.find((a) => a[1] === "edit") ?? [];
+    expect(editar[2]).toBe("50");
+    expect(editar[editar.indexOf("--body") + 1]).toContain("`eslint`");
+  });
+
+  it("si npm no da un resultado, lo dice en la issue en lugar de darlo todo por al día", () => {
+    const { gh, llamadas } = ghFalso();
+    principal("estado", { entorno: { AUDITORIA_HOY: "2026-12-28" }, gh, auditar: () => "no es json", anticuadas: () => "tampoco" });
+    const crear = llamadas.find((l) => l.argumentos[1] === "create")?.argumentos ?? [];
+    expect(crear[crear.indexOf("--body") + 1]).toContain("npm audit no ha dado un resultado");
   });
 });
