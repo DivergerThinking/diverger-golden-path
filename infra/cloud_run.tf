@@ -76,7 +76,7 @@ resource "google_cloud_run_v2_service" "aplicacion" {
   # revisión no se ignora: el proveedor lo reenviaría en cada cambio y Cloud Run lo rechaza con 409
   # porque ya existe con otra configuración (#25). Así OpenTofu no manda nombre y Cloud Run genera
   # uno; tras cada despliegue de Cloud Deploy, el plan enseña que el nombre vuelve a quedar vacío. Cualquier otro cambio a mano aparece en tofu plan y se revierte al
-  # aplicar (criterio negativo de EN-GP-03). Tampoco las etiquetas que Cloud Deploy pone en cada
+  # aplicar (EN-GP-03 del harness). Tampoco las etiquetas que Cloud Deploy pone en cada
   # revisión (decisión 4 del ADR 0015 del harness); otra etiqueta puesta a mano sí es deriva.
   lifecycle {
     ignore_changes = [
