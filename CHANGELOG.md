@@ -4,6 +4,13 @@ All notable changes to the Diverger golden path template are documented in this 
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project uses version numbers as described in [Semantic Versioning](https://semver.org/spec/v2.0.0.html). Each version is tagged `golden-path--v<version>`, and `.diverger/plantilla.json` carries the same version.
 
+## [0.4.0] - 2026-12-26
+
+### Added
+
+- The CI runs the generated acceptance suite (DivergerThinking/Diverger-ExP-Harness#1098). `test/reglas/pasos.test.ts` runs the steps of each criterion, `tests/aceptacion/<story>.pasos.json`, against the whole application in memory, with no data at the start of each criterion and a controlled clock. A criterion is required once its story and the ones it needs are built, counting the task in progress, so a worker sees its own exam and a pull request that breaks another story fails. An application without steps is not affected.
+- `diverger-recorrido.yml` runs the same steps against staging with the two validation accounts (`scripts/suite-staging.mjs`) and leaves the result in `suite.json`, in the artifact of the walkthrough. It only reports.
+
 ## [0.3.1] - 2026-12-26
 
 ### Changed
