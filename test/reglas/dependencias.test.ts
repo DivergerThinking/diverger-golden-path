@@ -1,12 +1,11 @@
 // Las dependencias de una aplicación en mantenimiento (harness#1100, ADR 0100 del harness): Dependabot propone las
-// actualizaciones, dependencias.yml avisa en una issue cuando el CI de una de sus PR falla o cuando la auditoría
-// semanal encuentra algo, y la auditoría avisa de una excepción que caduca pronto.
+// actualizaciones, dependencias.yml avisa en una issue cuando el CI de una de sus PR falla, y la auditoría avisa de una excepción que caduca pronto.
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { parse } from "yaml";
-import { actualizacionDeTitulo, avisar, avisosPorPaquete, cuerpoAuditoria, cuerpoCiRoto, cuerpoEstado, desactualizadas, principal,
-  salto, TITULO_AUDITORIA, TITULO_CI, TITULO_ESTADO } from "../../scripts/dependencias.mjs";
+import { actualizacionDeTitulo, avisar, avisosPorPaquete, cuerpoCiRoto, cuerpoEstado, desactualizadas, principal,
+  salto, TITULO_CI, TITULO_ESTADO } from "../../scripts/dependencias.mjs";
 import { DIAS_DE_AVISO, porCaducar } from "../../scripts/auditar-dependencias.mjs";
 
 const RAIZ = join(import.meta.dirname, "..", "..");
@@ -102,46 +101,11 @@ describe("el aviso en una issue", () => {
   });
 });
 
-describe("la revisión semanal", () => {
-  const limpia = JSON.stringify({ auditReportVersion: 2, vulnerabilities: {}, metadata: {} });
-  const conExcepcion = (caduca: string) => JSON.stringify({ excepciones: [
-    { aviso: "GHSA-fc5q-39xc-vjpf", paquete: "picomatch", motivo: MOTIVO, caduca }] });
-
-  it("sin nada que avisar, no abre ninguna issue", () => {
-    const { gh, llamadas } = ghFalso();
-    const r = principal("auditoria", { gh, auditar: () => limpia, leer: () => JSON.stringify({ excepciones: [] }),
-      entorno: { AUDITORIA_HOY: "2026-12-20" } });
-    expect(r).toEqual({ issue: null, nueva: false });
-    expect(llamadas).toEqual([]);
-  });
-
-  it(`una excepción que caduca en ${DIAS_DE_AVISO} días o menos abre la issue antes de poner el CI en rojo`, () => {
-    const { gh, llamadas } = ghFalso();
-    principal("auditoria", { gh, auditar: () => limpia, leer: () => conExcepcion("2026-12-30"),
-      entorno: { AUDITORIA_HOY: "2026-12-20" } });
-    expect(llamadas.at(-1)?.argumentos.slice(0, 4)).toEqual(["issue", "create", "--title", TITULO_AUDITORIA]);
-    expect(llamadas.at(-1)?.argumentos.at(-1)).toContain("caduca el 2026-12-30");
-  });
-
-  it("una excepción que caduca más tarde no avisa", () => {
-    expect(porCaducar(JSON.parse(conExcepcion("2027-02-01")), "2026-12-20")).toEqual([]);
-    expect(porCaducar(JSON.parse(conExcepcion("2027-01-03")), "2026-12-20")).toHaveLength(1);
-  });
-
-  it("un aviso alto sin excepción, que pondría el CI en rojo, también abre la issue", () => {
-    const grave = JSON.stringify({ auditReportVersion: 2, metadata: {}, vulnerabilities: { tar: { name: "tar", severity: "high",
-      via: [{ name: "tar", title: "Fallo de tar", url: "https://github.com/advisories/GHSA-aaaa-bbbb-cccc", severity: "high" }] } } });
-    const { gh, llamadas } = ghFalso();
-    principal("auditoria", { gh, auditar: () => grave, leer: () => JSON.stringify({ excepciones: [] }),
-      entorno: { AUDITORIA_HOY: "2026-12-20" } });
-    expect(llamadas.at(-1)?.argumentos.at(-1)).toContain("GHSA-aaaa-bbbb-cccc");
-  });
-
-  it("una auditoría que no se ha podido hacer avisa, en lugar de darse por limpia", () => {
-    expect(cuerpoAuditoria({ errores: ["No se ha podido auditar"], porCaducar: [], hoy: "2026-12-20" })).toContain("No se ha podido auditar");
-    const { gh, llamadas } = ghFalso();
-    principal("auditoria", { gh, auditar: () => JSON.stringify({ error: { summary: "sin red" } }), entorno: { AUDITORIA_HOY: "2026-12-20" } });
-    expect(llamadas.at(-1)?.argumentos.at(-1)).toContain("sin red");
+describe("una excepción que caduca pronto", () => {
+  it(`se avisa ${DIAS_DE_AVISO} días antes`, () => {
+    const fichero = (caduca: string) => ({ excepciones: [{ aviso: "GHSA-fc5q-39xc-vjpf", paquete: "picomatch", motivo: MOTIVO, caduca }] });
+    expect(porCaducar(fichero("2027-02-01"), "2026-12-20")).toEqual([]);
+    expect(porCaducar(fichero("2027-01-03"), "2026-12-20")).toHaveLength(1);
   });
 });
 

@@ -4,6 +4,17 @@ All notable changes to the Diverger golden path template are documented in this 
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project uses version numbers as described in [Semantic Versioning](https://semver.org/spec/v2.0.0.html). Each version is tagged `golden-path--v<version>`, and `.diverger/plantilla.json` carries the same version.
 
+## [0.5.0] - 2026-12-26
+
+### Added
+
+- The security analyses run every Monday on the default branch, even when nobody changes the code (DivergerThinking/Diverger-ExP-Harness#1331). `codeql.yml` now has a schedule, and its new job `revision` also runs `npm audit` and Trivy on an image built that day. What they find goes to a single issue, “Los análisis de seguridad necesitan atención”, with the advisory, the package and the version that fixes it. Each run rewrites it, comments only what is new and closes it when nothing is left.
+- `npm audit` errors in the CI say which version fixes the advisory.
+
+### Changed
+
+- The weekly `npm audit` check moves from `dependencias.yml` to that job. The issue “La auditoría de dependencias necesita atención” is no longer opened.
+
 ## [0.4.0] - 2026-12-26
 
 ### Added
