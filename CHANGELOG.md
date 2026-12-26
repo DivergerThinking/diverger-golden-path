@@ -4,6 +4,16 @@ All notable changes to the Diverger golden path template are documented in this 
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project uses version numbers as described in [Semantic Versioning](https://semver.org/spec/v2.0.0.html). Each version is tagged `golden-path--v<version>`, and `.diverger/plantilla.json` carries the same version.
 
+## [0.3.1] - 2026-12-26
+
+### Changed
+
+- The internal references of the harness (stories, decisions and issues) in comments, tests and the README are now always in parentheses or at the head of the sentence, so the template can be generated with a client's brand without leaving any of them (DivergerThinking/Diverger-ExP-Harness#1453). Only comments, test names and test data change: nothing behaves differently.
+
+### Added
+
+- `test/reglas/referencias.test.ts` fails in the template itself when one of those references is left loose in a sentence. In a reference level and in a generated application the check is skipped.
+
 ## [0.3.0] - 2026-12-26
 
 ### Changed

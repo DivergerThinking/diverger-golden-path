@@ -90,10 +90,10 @@ describe("el aviso en una issue", () => {
 
   it("el CI roto de una PR de Dependabot dice qué PR y qué ejecución", () => {
     const { gh, llamadas } = ghFalso();
-    principal("ci-roto", { gh, entorno: { PRS: JSON.stringify([{ number: 31 }]), RAMA: "dependabot/npm_and_yarn/menores-1",
+    principal("ci-roto", { gh, entorno: { PRS: JSON.stringify([{ number: 3 }]), RAMA: "dependabot/npm_and_yarn/menores-1",
       EJECUCION: "https://github.com/acme/app/actions/runs/9" } });
     const cuerpo = llamadas.at(-1)?.argumentos.at(-1) ?? "";
-    expect(cuerpo).toContain("#31");
+    expect(cuerpo).toContain("#3");
     expect(cuerpo).toContain("https://github.com/acme/app/actions/runs/9");
   });
 
@@ -243,12 +243,12 @@ describe("el estado de las dependencias", () => {
   it("lista cada paquete con su peor aviso y su tarea, y todos los avisos de cualquier gravedad", () => {
     const avisos = avisosPorPaquete(JSON.parse(AUDITORIA));
     const texto = cuerpoEstado({ hoy: "2026-12-28", filas, avisos,
-      aplazadas: [{ number: 139, title: "Actualización aplazada: typescript 5.9.3 → 7.1.2" },
-        { number: 140, title: "Actualización aplazada: Node 22 y @types/node 22 → 24 o posterior" }] });
-    expect(texto).toContain("| `typescript` | 5.9.3 | 5.9.3 | 7.1.2 | mayor |  | #139 |");
+      aplazadas: [{ number: 8, title: "Actualización aplazada: typescript 5.9.3 → 7.1.2" },
+        { number: 9, title: "Actualización aplazada: Node 22 y @types/node 22 → 24 o posterior" }] });
+    expect(texto).toContain("| `typescript` | 5.9.3 | 5.9.3 | 7.1.2 | mayor |  | #8 |");
     expect(texto).toContain("| `tar` | baja | [Ruta fuera](https://github.com/advisories/GHSA-y) |  |");
     expect(texto).toContain("| `jsdom` | alta | por una dependencia suya |  |");
-    expect(texto).toContain("- #140 Actualización aplazada: Node 22");
+    expect(texto).toContain("- #9 Actualización aplazada: Node 22");
     expect(texto).toContain("Informa y no bloquea");
   });
 

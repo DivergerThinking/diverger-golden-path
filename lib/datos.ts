@@ -4,8 +4,8 @@
 // depende de la base de datos: este golden path usa Firestore (lib/firestore.ts), y otro golden path cambia
 // solo el adaptador.
 //
-// Cada contexto usa sus propias colecciones, con su id delante: «prestamos_equipos» (ADR 0003 del harness:
-// un contexto solo escribe en sus colecciones).
+// Cada contexto usa sus propias colecciones, con su id delante, como «prestamos_equipos», y solo escribe en ellas
+// (ADR 0003 del harness).
 
 /** Lo que se puede leer dentro y fuera de una transacción. */
 export interface Lectura {
