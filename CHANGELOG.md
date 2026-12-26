@@ -4,6 +4,12 @@ All notable changes to the Diverger golden path template are documented in this 
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project uses version numbers as described in [Semantic Versioning](https://semver.org/spec/v2.0.0.html). Each version is tagged `golden-path--v<version>`, and `.diverger/plantilla.json` carries the same version.
 
+## [0.5.2] - 2026-12-26
+
+### Fixed
+
+- The acceptance suite runs in staging (DivergerThinking/Diverger-ExP-Harness#1098). The step read which stories are done from the commit that started the loop, where every task is pending, so it skipped every criterion. It now reads them, and the suite, from the commit that staging serves. If it runs no criterion at all, it leaves a warning.
+
 ## [0.5.1] - 2026-12-26
 
 ### Fixed
