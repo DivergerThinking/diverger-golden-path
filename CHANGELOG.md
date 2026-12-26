@@ -4,6 +4,12 @@ All notable changes to the Diverger golden path template are documented in this 
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project uses version numbers as described in [Semantic Versioning](https://semver.org/spec/v2.0.0.html). Each version is tagged `golden-path--v<version>`, and `.diverger/plantilla.json` carries the same version.
 
+## [0.5.1] - 2026-12-26
+
+### Fixed
+
+- A Dependabot pull request that a person closes without merging gets its “Actualización aplazada” issue (DivergerThinking/Diverger-ExP-Harness#1487). `dependencias.yml` used `pull_request_target`, which GitHub restricts by default on public repositories, so the workflow never started. The weekly review now looks for those pull requests, closed in the last 30 days, and opens the missing issues. A test rejects `pull_request_target` in any workflow.
+
 ## [0.5.0] - 2026-12-26
 
 ### Added
