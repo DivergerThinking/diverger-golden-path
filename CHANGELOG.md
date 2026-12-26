@@ -4,6 +4,16 @@ All notable changes to the Diverger golden path template are documented in this 
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project uses version numbers as described in [Semantic Versioning](https://semver.org/spec/v2.0.0.html). Each version is tagged `golden-path--v<version>`, and `.diverger/plantilla.json` carries the same version.
 
+## [0.3.0] - 2026-12-26
+
+### Changed
+
+- The workers send the arguments of their tools to the telemetry (`OTEL_LOG_TOOL_DETAILS=1` in `.github/telemetria/managed-settings.json`), so the live view of the harness backoffice shows the last file each worker touched and the last search it ran (DivergerThinking/Diverger-ExP-Harness#1083, ADR 0108 of the harness). Claude Code cuts each argument to 512 characters, and the text of the prompts and the answers is still not sent.
+
+### Fixed
+
+- `test/reglas/plantilla.test.ts` compares the version in `.diverger/plantilla.json` with the first entry of `CHANGELOG.md` only in the template itself, the repository that `plantilla.json` names (`GITHUB_REPOSITORY`, or the `origin` remote locally). In a reference level, which has no `CHANGELOG.md`, and in a generated application, whose `CHANGELOG.md` is the one of the version it came from because `/diverger:setup update` raises `plantilla.json` but not the changelog, the check is skipped instead of failing the CI (DivergerThinking/Diverger-ExP-Harness#1478). The other checks of the file still run everywhere.
+
 ## [0.2.0] - 2026-12-22
 
 ### Added
