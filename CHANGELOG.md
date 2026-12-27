@@ -4,6 +4,13 @@ All notable changes to the Diverger golden path template are documented in this 
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project uses version numbers as described in [Semantic Versioning](https://semver.org/spec/v2.0.0.html). Each version is tagged `golden-path--v<version>`, and `.diverger/plantilla.json` carries the same version.
 
+## [0.5.3] - 2026-12-27
+
+### Fixed
+
+- The weekly security review finds the issue it opened before (DivergerThinking/Diverger-ExP-Harness#1331). It listed the open issues with `gh issue list --app github-actions`, which never returns any, so every week it would have opened another issue and closed none. It now asks the GitHub API.
+- The issue says that an npm dependency found in the image is fixed by updating it, not by building the image again.
+
 ## [0.5.2] - 2026-12-26
 
 ### Fixed
