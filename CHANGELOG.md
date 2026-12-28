@@ -4,6 +4,12 @@ All notable changes to the Diverger golden path template are documented in this 
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project uses version numbers as described in [Semantic Versioning](https://semver.org/spec/v2.0.0.html). Each version is tagged `golden-path--v<version>`, and `.diverger/plantilla.json` carries the same version.
 
+## [0.5.4] - 2026-12-28
+
+### Fixed
+
+- `npm run check` passes on Windows without Docker, with or without `jq` (DivergerThinking/Diverger-ExP-Harness#1501). 77 tests of `test/reglas/` failed there, so a task built in a person's session could never be closed. The tests that run the workflow scripts with `jq`, and those of the worker's container, are skipped on Windows, and the tests of the context registry accept both path separators. On Linux, CI still runs all of them.
+
 ## [0.5.3] - 2026-12-27
 
 ### Fixed
