@@ -4,6 +4,12 @@ All notable changes to the Diverger golden path template are documented in this 
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project uses version numbers as described in [Semantic Versioning](https://semver.org/spec/v2.0.0.html). Each version is tagged `golden-path--v<version>`, and `.diverger/plantilla.json` carries the same version.
 
+## [0.5.5] - 2026-12-28
+
+### Fixed
+
+- `npm run check` also passes on Windows when the first `bash` of the PATH is the one of WSL (DivergerThinking/Diverger-ExP-Harness#1501). 0.5.4 only skipped there the tests that use `jq`; from PowerShell, 35 more failed because that `bash` does not see the Windows paths. Every test that runs a workflow script with `bash` is now skipped on Windows. On Linux, CI still runs all of them.
+
 ## [0.5.4] - 2026-12-28
 
 ### Fixed

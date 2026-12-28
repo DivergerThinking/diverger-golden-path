@@ -127,7 +127,8 @@ describe("despliegue en staging", () => {
 // #76: desde el 12/11/2026, Docker apunta a la imagen cargada con «docker load» también el digest
 // «aplicacion@sha256:…», y va el primero en RepoDigests. Se desplegaba ese nombre sin registro, y Cloud Run
 // lo buscaba en Docker Hub. El paso se ejecuta aquí de verdad, con un docker falso que se porta así.
-const HAY_BASH = spawnSync("bash", ["-c", "true"]).status === 0;
+// Solo en Linux, donde corre el script: en Windows, el bash del PATH puede ser el de WSL (harness#1501).
+const HAY_BASH = process.platform !== "win32" && spawnSync("bash", ["-c", "true"]).status === 0;
 const PASOS = (parse(ci) as { jobs: { despliegue: { steps: { name?: string; run?: string }[] } } }).jobs.despliegue.steps;
 const SUBIR = PASOS.find((p) => p.name === "Subir la imagen a Artifact Registry")?.run ?? "";
 const REPOSITORIO = "europe-west1-docker.pkg.dev/proyecto/app/app";
