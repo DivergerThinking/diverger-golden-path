@@ -48,8 +48,8 @@ export function veredicto(tareasPR, estados, motivo = "") {
   const estado = (Array.isArray(estados) ? estados : []).find((e) => e?.context === CONTEXTO);
   if (!estado) {
     return { falla: true, mensaje: `La PR de la tarea ${nombre} no tiene la aprobación del revisor de código en su último `
-      + "commit. La publica el worker del modo desatendido cuando el revisor aprueba su cambio; un commit que no viene de "
-      + "un worker no la tiene. Con la política automática nadie aprueba las PR, así que la de una tarea solo se integra "
+      + "commit. La publica el worker del modo desatendido cuando el revisor aprueba su cambio o, si la tarea se construyó en "
+      + "una sesión, el workflow diverger-revision, que después repite este job; otro commit no la tiene. Con la política automática nadie aprueba las PR, así que la de una tarea solo se integra "
       + "con esa revisión. Si un commit posterior, como «Update branch» o la resolución de un conflicto, se la ha quitado, "
       + "cierra la PR y relanza la tarea, para que un worker la vuelva a construir y revisar: con la PR abierta, el worker "
       + "trabaja y acaba fallando al abrir la suya." };

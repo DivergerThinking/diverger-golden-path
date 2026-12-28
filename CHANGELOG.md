@@ -4,6 +4,12 @@ All notable changes to the Diverger golden path template are documented in this 
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project uses version numbers as described in [Semantic Versioning](https://semver.org/spec/v2.0.0.html). Each version is tagged `golden-path--v<version>`, and `.diverger/plantilla.json` carries the same version.
 
+## [0.6.0] - 2026-12-28
+
+### Added
+
+- `diverger-revision.yml` reviews the pull request of a task built in a person's session (DivergerThinking/Diverger-ExP-Harness#1503). With the automatic approval policy the `revisor` job asks for the approval of the code reviewer, which only the unattended worker published, so those pull requests could never be merged. The workflow runs from the default branch with the same security auditor and code reviewer as the worker. When they approve, it publishes the approval and repeats the `revisor` job; when they block, it leaves the reason in the pull request and closes it. It only reads the pull request, never runs it, and refuses one that changes anything a worker cannot change.
+
 ## [0.5.5] - 2026-12-28
 
 ### Fixed
