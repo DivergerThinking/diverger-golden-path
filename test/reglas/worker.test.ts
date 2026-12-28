@@ -574,7 +574,10 @@ describe("forma del workflow del worker", () => {
 
 // Pasos ejecutados de verdad, como los ejecuta GitHub: bash -eo pipefail.
 const HAY_BASH = spawnSync("bash", ["-c", "true"]).status === 0;
-const HAY_JQ = HAY_BASH && spawnSync("bash", ["-c", "command -v jq"]).status === 0;
+// El job del worker corre en Linux. En Windows, jq acaba cada línea con \r\n y git cambia los fines de línea, así que las
+// pruebas de los scripts con jq y las del contenedor se saltan; en el CI corren todas (harness#1501).
+const EN_WINDOWS = process.platform === "win32";
+const HAY_JQ = !EN_WINDOWS && HAY_BASH && spawnSync("bash", ["-c", "command -v jq"]).status === 0;
 const HAY_PYTHON = HAY_BASH && spawnSync("bash", ["-c", "command -v python3"]).status === 0;
 // Las comprobaciones del worker corren en un contenedor sin git (harness#533): ahí estas pruebas se saltan.
 const HAY_GIT = spawnSync("git", ["--version"]).status === 0;
@@ -1869,7 +1872,7 @@ case "$orden" in
 esac
 `;
 
-describe.skipIf(!HAY_BASH || !HAY_GIT)("comprobaciones del worker en su contenedor (harness#81)", () => {
+describe.skipIf(EN_WINDOWS || !HAY_BASH || !HAY_GIT)("comprobaciones del worker en su contenedor (harness#81)", () => {
   let registro = "";
   let gitdir = "";
 
