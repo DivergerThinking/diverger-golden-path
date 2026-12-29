@@ -4,6 +4,12 @@ All notable changes to the Diverger golden path template are documented in this 
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project uses version numbers as described in [Semantic Versioning](https://semver.org/spec/v2.0.0.html). Each version is tagged `golden-path--v<version>`, and `.diverger/plantilla.json` carries the same version.
 
+## [0.6.1] - 2026-12-29
+
+### Changed
+
+- The `revisor` job warns that nobody has reviewed a pull request that is not the one of a task of the plan (DivergerThinking/Diverger-ExP-Harness#1490). It said that the pull request did not need the review and passed in green, so a fix made with `/diverger-dev:fix` looked reviewed. It still passes.
+
 ## [0.6.0] - 2026-12-28
 
 ### Added
