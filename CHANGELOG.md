@@ -4,6 +4,12 @@ All notable changes to the Diverger golden path template are documented in this 
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project uses version numbers as described in [Semantic Versioning](https://semver.org/spec/v2.0.0.html). Each version is tagged `golden-path--v<version>`, and `.diverger/plantilla.json` carries the same version.
 
+## [0.6.2] - 2026-12-31
+
+### Security
+
+- The dependency audit of the CI passes again (DivergerThinking/Diverger-ExP-Harness#1520). GHSA-2xrw-5p2q-h55j, published on 2026-12-30, affects `js-yaml` before 4.3.3, and `@redocly/openapi-core` pins 4.3.2, so every pull request failed. `overrides` now asks for `^4.3.3`. It is a development dependency: it is not in the deployed application.
+
 ## [0.6.1] - 2026-12-29
 
 ### Changed
