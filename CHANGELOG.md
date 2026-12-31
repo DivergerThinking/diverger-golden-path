@@ -4,6 +4,12 @@ All notable changes to the Diverger golden path template are documented in this 
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project uses version numbers as described in [Semantic Versioning](https://semver.org/spec/v2.0.0.html). Each version is tagged `golden-path--v<version>`, and `.diverger/plantilla.json` carries the same version.
 
+## [0.6.3] - 2026-12-31
+
+### Fixed
+
+- A new application no longer starts with its CI failing (DivergerThinking/Diverger-ExP-Harness#1518). `/diverger:nueva` gives it its own runtime account, `run-<application>`, and `test/reglas/infraestructura.test.ts` only accepted `diverger-run`, the one of the template and the reference levels. The test now asks each one for its own: an application with the shared account, the one of another application or one of another project still fails.
+
 ## [0.6.2] - 2026-12-31
 
 ### Security
