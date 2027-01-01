@@ -4,6 +4,12 @@ All notable changes to the Diverger golden path template are documented in this 
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project uses version numbers as described in [Semantic Versioning](https://semver.org/spec/v2.0.0.html). Each version is tagged `golden-path--v<version>`, and `.diverger/plantilla.json` carries the same version.
 
+## [0.6.6] - 2027-01-01
+
+### Fixed
+
+- In a team, the pull request of a plan can be merged once another person approves it (DivergerThinking/Diverger-ExP-Harness#1527). The harness opens it, but its commit belongs to whoever pushed the branch, and the check `otra-persona` only looked at the commits of the harness, so it always failed and the unattended loop could not start. In a `plan/` branch, whoever launched it is now the one in «Lanzado por», which the workflow writes; that person and the authors of the commits still cannot approve it. Nothing changes for the pull request of a task.
+
 ## [0.6.5] - 2027-01-01
 
 ### Fixed
