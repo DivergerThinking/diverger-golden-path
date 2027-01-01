@@ -136,6 +136,8 @@ La rama `plan/<iniciativa>` la sube `launch_unattended` de Diverger desde la ses
 
 Por ejemplo, con la rama `plan/prestamos` y el trailer `Diverger-Lanzar: prestamos`, al integrarse la PR se lanza `diverger-bucle.yml` con `initiative=prestamos` en la rama base. La rama puede llevar un sufijo, `plan/prestamos-2`, cuando una ejecución anterior dejó la suya en el remoto: la iniciativa sale del trailer, no de la rama.
 
+**La PR del setup.** El mismo workflow abre también la PR de `/diverger:setup`, desde la rama `diverger-setup` (harness#1526). Con una aprobación obligatoria, quien trabaja solo no podía integrarla si la abría su cuenta. Esa PR se queda sin auto-merge, porque cambia las instrucciones y los permisos de los agentes: la integra una persona.
+
 **Permisos.** El workflow no hace checkout: no ejecuta nada de la rama. El token de la App solo escribe contenido y PR de este repositorio, como el del worker. El bucle se lanza con el `GITHUB_TOKEN` del job, que solo tiene Actions de escritura.
 
 **Quién lanzó.** Un bucle que arranca así lo lanza `github-actions[bot]`, que no es una persona. `scripts/lanzador.mjs` toma entonces como responsable a quien subió la rama del plan: el actor del push en las ejecuciones de `diverger-plan.yml`, que es un dato de GitHub. El aviso de una tarea bloqueada va a esa misma persona, que llega al bucle en la entrada `lanzado-por`; esa entrada solo cuenta cuando el bucle lo lanza `github-actions[bot]`.

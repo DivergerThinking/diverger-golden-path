@@ -4,6 +4,12 @@ All notable changes to the Diverger golden path template are documented in this 
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project uses version numbers as described in [Semantic Versioning](https://semver.org/spec/v2.0.0.html). Each version is tagged `golden-path--v<version>`, and `.diverger/plantilla.json` carries the same version.
 
+## [0.6.5] - 2027-01-01
+
+### Fixed
+
+- Whoever works alone can now approve the pull request of `/diverger:setup` (DivergerThinking/Diverger-ExP-Harness#1526). `diverger-plan.yml` also opens, with the identity of the harness, the pull request of the branch `diverger-setup`; opened by the person, GitHub did not let them approve it and the rules of the branch ask for an approval. It does not turn on auto-merge: a person merges it.
+
 ## [0.6.4] - 2026-12-31
 
 ### Fixed
