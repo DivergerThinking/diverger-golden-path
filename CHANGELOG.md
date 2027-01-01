@@ -4,6 +4,12 @@ All notable changes to the Diverger golden path template are documented in this 
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project uses version numbers as described in [Semantic Versioning](https://semver.org/spec/v2.0.0.html). Each version is tagged `golden-path--v<version>`, and `.diverger/plantilla.json` carries the same version.
 
+## [0.6.4] - 2026-12-31
+
+### Fixed
+
+- Dependabot no longer proposes major versions of `typescript` (DivergerThinking/Diverger-ExP-Harness#1523). TypeScript 7 cannot be installed until `openapi-typescript` and `typescript-eslint` accept it, so every new application got, minutes after it was created, a pull request in red and the issue that reports it. Major versions are raised by hand in the template; minor and patch updates still arrive, and «Estado de las dependencias» still shows the version it is behind.
+
 ## [0.6.3] - 2026-12-31
 
 ### Fixed
